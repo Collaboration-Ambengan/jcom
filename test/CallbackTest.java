@@ -12,9 +12,9 @@ import jcom.com.*; import jcom.winrt.*; import jcom.winmd.*;
 import java.lang.foreign.*; import java.nio.file.Path; import java.util.*; import java.util.concurrent.*;
 /**
  * Callbacks on Windows: JavaDelegate, WinRTAsync, WinRTEvent, thread-pool upcalls, lifetime.
- * Pass any second argument to also run the tests that need a Bluetooth radio.
+ * Pass --radio to also run the tests that need a Bluetooth radio and an advertiser nearby.
  *
- * Usage: java --enable-native-access=ALL-UNNAMED -cp &lt;classes&gt; jcom.test.CallbackTest [path/to/Windows.winmd]
+ * Usage: java --enable-native-access=ALL-UNNAMED -cp &lt;classes&gt; jcom.test.CallbackTest [--radio] [path/to/Windows.winmd]
  */
 public class CallbackTest {
   static int pass=0, fail=0;
@@ -32,7 +32,9 @@ public class CallbackTest {
     COMRuntime.checkHResult((int) o.invoke(r.winmd().getInterface(iface).slotOf(m), HR_A, pp));
     return new COMObject(pp.get(ValueLayout.ADDRESS,0), ar); }
   public static void main(String[] a) throws Throwable {
-    r = (a.length > 0 ? WinRTResolver.create(Path.of(a[0])) : WinRTResolver.create()); ar = r.arena();
+    boolean radio = false; String winmd = null;
+    for (String x : a) { if (x.equals("--radio")) radio = true; else winmd = x; }
+    r = (winmd != null ? WinRTResolver.create(Path.of(winmd)) : WinRTResolver.create()); ar = r.arena();
     WinRTAsync async = new WinRTAsync(r);
     // 1. JavaDelegate IUnknown seen from native calls
     try {
@@ -93,13 +95,17 @@ public class CallbackTest {
       }
       st.release();
     } catch (Throwable t) { check("await error", false, t); t.printStackTrace(); }
-    if (a.length > 1) // needs a radio
-    // 6. Event: watcher Stopped (no radio -> stops with an error)
+    if (radio) // needs a Bluetooth radio and an advertiser nearby
+    // 6. Events with a radio: watcher Received while scanning, Stopped after Stop()
     try {
       String W="Windows.Devices.Bluetooth.Advertisement.IBluetoothLEAdvertisementWatcher";
       IInspectable w = r.activate("Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementWatcher");
       CompletableFuture<Integer> stopped = new CompletableFuture<>();
       String thread[] = {null};
+      java.util.concurrent.atomic.AtomicInteger received = new java.util.concurrent.atomic.AtomicInteger();
+      WinRTEvent rev = WinRTEvent.subscribe(r, w, W, "Received",
+        "Windows.Foundation.TypedEventHandler<Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementWatcher, Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementReceivedEventArgs>",
+        args -> received.incrementAndGet());
       WinRTEvent ev = WinRTEvent.subscribe(r, w, W, "Stopped",
         "Windows.Foundation.TypedEventHandler<Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementWatcher, Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementWatcherStoppedEventArgs>",
         args -> {
@@ -112,9 +118,13 @@ public class CallbackTest {
           stopped.complete(pe.get(ValueLayout.JAVA_INT,0)); });
       COMObject wi = r.queryInterface(w, W);
       COMRuntime.checkHResult((int) wi.invoke(r.winmd().getInterface(W).slotOf("Start"), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS)));
+      Thread.sleep(3000);
+      int n = received.get();
+      check("event Received while scanning 3 s", n > 0, n + " advertisements");
+      COMRuntime.checkHResult((int) wi.invoke(r.winmd().getInterface(W).slotOf("Stop"), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS)));
       Integer err = stopped.get(10, TimeUnit.SECONDS);
-      check("event Stopped fired", true, "BluetoothError="+err+" (2 = RadioNotAvailable) on thread '"+thread[0]+"'");
-      ev.close(); ev.close();
+      check("event Stopped after Stop()", err == 0, "BluetoothError="+err+" on thread '"+thread[0]+"'");
+      rev.close(); ev.close(); ev.close();
       check("unsubscribe (twice is harmless)", true, "ok");
       wi.release(); w.release();
     } catch (Throwable t) { check("event", false, t); t.printStackTrace(); }

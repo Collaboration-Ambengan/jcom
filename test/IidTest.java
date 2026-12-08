@@ -60,7 +60,7 @@ public class IidTest {
       check("QI IAsyncOperation<BluetoothAdapter> " + opIid, q != null, q);
       if (q!=null) q.release(); op.release();
       COMObject ad = r.method(SI, "GetDefaultAsync", HR_A).invokeAsync(st, opIid, asyncInfo);
-      check("GetDefaultAsync result (no dongle -> null adapter)", true, ad.pointer().address()==0 ? "null adapter" : "adapter " + ad);
+      check("GetDefaultAsync result (null without a Bluetooth adapter)", true, ad.pointer().address()==0 ? "null adapter" : "adapter " + ad);
       st.release();
     } catch (Throwable t) { check("GetDefaultAsync", false, t); t.printStackTrace(); }
     r.close();
