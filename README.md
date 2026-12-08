@@ -11,6 +11,7 @@ COM interop layer.
 - **`COMRuntime`** — bootstraps the COM runtime environment; handles initialisation and teardown
 - **`COMObject`** — base abstraction for COM objects; manages lifetime, vtable dispatch, and interface querying
 - **`COMMethod`** — represents a single COM method; handles argument marshalling and native invocation
+- **`Guid`** — conversions between Java `UUID` and the 16-byte Windows GUID layout
 - **`JavaDelegate`** — a COM object implemented in Java (FFM upcalls): WinRT delegates such as event and async completion handlers, which Windows calls back on its own threads
 - **`IInspectable`** — Java-side projection of the WinRT `IInspectable` interface; entry point for WinRT object introspection
 
@@ -27,19 +28,51 @@ WinMD file reader and interface resolver.
 
 - **`WinMDLocator`** — locates WinMD files on the system (Windows SDK paths, registry, side-by-side)
 - **`WinMDReader`** — opens a WinMD file and drives `CliMetadataReader` to extract type and method metadata
-- **`WinMDInterface`** — represents a resolved WinRT interface with its methods, parameters, and GUIDs
+- **`WinMDInterface`** — represents a resolved WinRT interface with its methods, parameters, and GUIDs; `slotOf(name, n)` picks the n-th overload (WinRT overloads share one name)
 - **`WinMDType`** — any WinRT type (interface, delegate, runtime class, enum, struct) with what type signatures need: GUID, default interface, enum underlying type, struct fields
 - **`WinMDTypeRef`** — a possibly generic type reference; parses text such as `Windows.Foundation.IAsyncOperation<Windows.Devices.Bluetooth.BluetoothAdapter>`
 
 ### `winrt/`
 WinRT runtime binding layer.
 
-- **`WinRTResolver`** — resolves WinRT class names to their factory and activation interfaces via `RoGetActivationFactory`
+- **`WinRTResolver`** — resolves WinRT class names to their factory and activation interfaces via `RoGetActivationFactory` (`activationFactory(class, interface)`), IIDs (`iid("...")`) and vtable slots
 - **`WinRTProxy`** — dynamic proxy that intercepts Java interface method calls and dispatches them to the WinRT ABI
 - **`WinRTSignature`** — WinRT type signatures and the IIDs of generic instances (`IAsyncOperation<T>`, `TypedEventHandler<S,A>`, ...), computed as Windows does; `WinRTResolver.iid("...")` is the shortcut
+- **`WinRTBuffer`** — copies bytes into and out of WinRT `IBuffer` objects (e.g. GATT characteristic values) via `IBufferByteAccess`
 - **`WinRTAsync`** — waits for `IAsyncOperation<T>` / `IAsyncAction` through their Completed handler and returns the result
 - **`WinRTEvent`** — subscribes to a WinRT event (`add_X`) and unsubscribes on `close()`
 - **`WinRTException`** — wraps WinRT `HRESULT` error codes as typed Java exceptions with message lookup
+
+## Example: BLE GATT client
+
+Verified on Windows 11 with a USB Bluetooth adapter (see `test/GattTest.java` for the full flow:
+discovery, reads, notifications, close).
+
+```java
+WinRTResolver r  = WinRTResolver.create();
+WinRTAsync    as = new WinRTAsync( r );
+String G = "Windows.Devices.Bluetooth.GenericAttributeProfile.";
+
+// BluetoothLEDevice.FromBluetoothAddressAsync(address)
+COMObject statics = r.activationFactory( "Windows.Devices.Bluetooth.BluetoothLEDevice",
+                                         "Windows.Devices.Bluetooth.IBluetoothLEDeviceStatics" );
+MemorySegment pp = r.arena().allocate( ValueLayout.ADDRESS );
+statics.invoke( r.winmd().getInterface( "Windows.Devices.Bluetooth.IBluetoothLEDeviceStatics" )
+                 .slotOf( "FromBluetoothAddressAsync" ),
+    FunctionDescriptor.of( ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS ),
+    0xAABBCCDDEEFFL, pp );
+COMObject device = (COMObject) as.await( new COMObject( pp.get( ValueLayout.ADDRESS, 0 ), r.arena() ),
+                                         "Windows.Devices.Bluetooth.BluetoothLEDevice", 15_000 );
+
+// Services: IBluetoothLEDevice3.GetGattServicesAsync(BluetoothCacheMode.Uncached) is the 2nd overload,
+// awaited as "...GattDeviceServicesResult"; characteristics likewise. Then, for a characteristic:
+//   value bytes:   WinRTBuffer.toBytes( r, buffer ) / WinRTBuffer.create( r, bytes )
+//   notifications: WriteClientCharacteristicConfigurationDescriptorAsync(1) +
+WinRTEvent ev = WinRTEvent.subscribe( r, characteristic, G + "IGattCharacteristic", "ValueChanged",
+    "Windows.Foundation.TypedEventHandler<" + G + "GattCharacteristic, " + G + "GattValueChangedEventArgs>",
+    args -> { /* args[1]: IGattValueChangedEventArgs, borrowed */ } );
+// ... ev.close(); then IClosable.Close() on the services and the device to disconnect
+```
 
 ## Usage as a submodule
 
@@ -62,6 +95,7 @@ src/jcom/               ← submodule root (name this directory "jcom")
 │   ├── COMMethod.java
 │   ├── COMObject.java
 │   ├── COMRuntime.java
+│   ├── Guid.java
 │   ├── IInspectable.java
 │   └── JavaDelegate.java
 ├── ecma335/
@@ -77,6 +111,7 @@ src/jcom/               ← submodule root (name this directory "jcom")
 │   └── WinMDTypeRef.java
 └── winrt/
     ├── WinRTAsync.java
+    ├── WinRTBuffer.java
     ├── WinRTEvent.java
     ├── WinRTException.java
     ├── WinRTProxy.java

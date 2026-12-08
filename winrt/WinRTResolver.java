@@ -87,6 +87,19 @@ public class WinRTResolver {
         return new IInspectable( COMRuntime.activateInstance( runtimeClassName, arena ), arena );
     }
 
+    /**
+     * Activation factory of a runtime class, as the given interface: the class's statics
+     * (e.g. IBluetoothLEDeviceStatics) or a factory interface (e.g. IUriRuntimeClassFactory).
+     *
+     * @param runtimeClassName e.g. "Windows.Devices.Bluetooth.BluetoothLEDevice"
+     * @param interfaceName    e.g. "Windows.Devices.Bluetooth.IBluetoothLEDeviceStatics"
+     */
+    public COMObject activationFactory( final String runtimeClassName, final String interfaceName )
+    {
+        return new COMObject( COMRuntime.getActivationFactory( runtimeClassName,
+            Guid.toBytes( iid( interfaceName ) ), arena ), arena );
+    }
+
     // ── QueryInterface ───────────────────────────────────────────────────────
 
     /**

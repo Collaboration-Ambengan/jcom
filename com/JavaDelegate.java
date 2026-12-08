@@ -155,7 +155,7 @@ public final class JavaDelegate {
             if( ppv.address() == 0 ) return E_POINTER;
             final MemorySegment out = ppv.reinterpret( ValueLayout.ADDRESS.byteSize() );
             final JavaDelegate  d   = LIVE.get( self.address() );
-            final UUID          req = guidAt( riid.reinterpret( 16 ) );
+            final UUID          req = Guid.fromSegment( riid );
             if( d != null && (req.equals( d.iid ) || req.equals( IID_IUNKNOWN ) || req.equals( IID_IAGILEOBJECT )) ) {
                 d.refCount.incrementAndGet();
                 out.set( ValueLayout.ADDRESS, 0, self );
@@ -180,16 +180,5 @@ public final class JavaDelegate {
         final int n = d.refCount.decrementAndGet();
         if( n == 0 ) LIVE.remove( self.address() ); // memory goes with the auto arena once unreachable
         return n;
-    }
-
-    /** Read a 16-byte Windows GUID (Data1-3 little-endian, Data4 big-endian). */
-    static UUID guidAt( final MemorySegment g )
-    {
-        final long msb = ((long) g.get( ValueLayout.JAVA_INT_UNALIGNED, 0 ) << 32)
-                         | ((g.get( ValueLayout.JAVA_SHORT_UNALIGNED, 4 ) & 0xFFFFL) << 16)
-                         | (g.get( ValueLayout.JAVA_SHORT_UNALIGNED, 6 ) & 0xFFFFL);
-        long lsb = 0;
-        for( int i = 0; i < 8; i++ ) lsb = (lsb << 8) | (g.get( ValueLayout.JAVA_BYTE, 8 + i ) & 0xFFL);
-        return new UUID( msb, lsb );
     }
 }

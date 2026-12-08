@@ -76,6 +76,22 @@ public final class WinMDInterface {
     }
 
     /**
+     * Absolute vtable slot of an overloaded method. WinRT metadata gives overloads the same
+     * name, in declaration order: {@code slotOf("GetGattServicesAsync", 1)} is the second one.
+     *
+     * @param occurrence 0-based index among the methods with this name
+     * @throws IllegalArgumentException if there are not that many
+     */
+    public int slotOf( final String methodName, final int occurrence )
+    {
+        int seen = 0;
+        for( int i = 0; i < methods.size(); i++ )
+            if( methods.get( i ).equals( methodName ) && seen++ == occurrence ) return 6 + i;
+        throw new IllegalArgumentException(
+            "Method '" + methodName + "' #" + occurrence + " not found in " + name + " (" + seen + " found)" );
+    }
+
+    /**
      * Return absolute vtable slot of the first method whose name contains the given substring.
      * Useful for versioned method names like "WriteValueAsync" vs "WriteValueWithResultAsync".
      *

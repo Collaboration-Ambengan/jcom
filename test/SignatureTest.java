@@ -33,6 +33,11 @@ public class SignatureTest {
         "Windows.Devices.Bluetooth.GenericAttributeProfile.GattCommunicationStatus","Windows.Devices.Bluetooth.BluetoothLEAppearance",
         "Windows.Devices.Bluetooth.GenericAttributeProfile.GattCharacteristicProperties","Windows.Foundation.Point","Windows.Foundation.TypedEventHandler`2"})
       System.out.println(r.getType(n) + "\n   sig: " + (r.getType(n).genericArity()==0 ? s.signature(new WinMDTypeRef(n)) : "-"));
+    WinMDInterface d3 = r.getInterface("Windows.Devices.Bluetooth.IBluetoothLEDevice3");
+    int s0 = d3.slotOf("GetGattServicesAsync", 0), s1 = d3.slotOf("GetGattServicesAsync", 1);
+    boolean okOv = s0 == d3.slotOf("GetGattServicesAsync") && s1 > s0;
+    if (!okOv) f++;
+    System.out.println((okOv?"PASS ":"FAIL ")+"overload slots GetGattServicesAsync #0="+s0+" #1="+s1);
     System.out.println("RESULT fails="+f);
     if (f > 0) System.exit(1);
   }

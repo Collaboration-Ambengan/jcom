@@ -108,6 +108,21 @@ public class BasicTest {
             ui.release(); uri.release(); fac.release();
         } catch (Throwable t) { check("Uri factory", false, t); t.printStackTrace(); }
 
+        // 5b. IBuffer round trip (WinRTBuffer)
+        try {
+            boolean ok = true; StringBuilder info = new StringBuilder();
+            for (int n : new int[]{0, 1, 20, 512}) {
+                byte[] data = new byte[n];
+                for (int i = 0; i < n; i++) data[i] = (byte) (i * 7 + 3);
+                COMObject buf = WinRTBuffer.create(r, data);
+                byte[] back = WinRTBuffer.toBytes(r, buf);
+                buf.release();
+                ok &= Arrays.equals(data, back);
+                info.append(n).append("->").append(back.length).append(' ');
+            }
+            check("IBuffer create/toBytes round trip", ok, info.toString().trim());
+        } catch (Throwable t) { check("IBuffer", false, t); t.printStackTrace(); }
+
         // 6. Error path
         try { r.activate("Windows.Does.Not.Exist"); check("bad class -> exception", false, "no exception"); }
         catch (WinRTException e) { check("bad class -> WinRTException", true, e.getMessage()); }
