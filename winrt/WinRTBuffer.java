@@ -43,16 +43,18 @@ public final class WinRTBuffer {
         final Arena          arena   = resolver.arena();
         final COMObject      factory = resolver.activationFactory( "Windows.Storage.Streams.Buffer",
             "Windows.Storage.Streams.IBufferFactory" );
-        final MemorySegment  pp      = arena.allocate( ValueLayout.ADDRESS );
-        try {
+        final MemorySegment  created;
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment pp = tmp.allocate( ValueLayout.ADDRESS );
             COMRuntime.checkHResult( (int) factory.invoke(
                 resolver.winmd().getInterface( "Windows.Storage.Streams.IBufferFactory" ).slotOf( "Create" ),
                 FunctionDescriptor.of( ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS ),
                 data.length, pp ) );
+            created = pp.get( ValueLayout.ADDRESS, 0 );
         }
         finally { factory.release(); }
 
-        final COMObject buffer = new COMObject( pp.get( ValueLayout.ADDRESS, 0 ), arena );
+        final COMObject buffer = new COMObject( created, arena );
         try {
             final COMObject ib = resolver.queryInterface( buffer, IBUFFER );
             try {
@@ -73,8 +75,8 @@ public final class WinRTBuffer {
         final COMObject ib = resolver.queryInterface( buffer, IBUFFER );
         if( ib == null ) throw new IllegalArgumentException( "Not an IBuffer" );
         final int length;
-        try {
-            final MemorySegment pLen = resolver.arena().allocate( ValueLayout.JAVA_INT );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment pLen = tmp.allocate( ValueLayout.JAVA_INT );
             COMRuntime.checkHResult( (int) ib.invoke( iface( resolver ).slotOf( "get_Length" ),
                 FunctionDescriptor.of( ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS ), pLen ) );
             length = pLen.get( ValueLayout.JAVA_INT, 0 );
@@ -88,8 +90,8 @@ public final class WinRTBuffer {
     {
         final COMObject access = buffer.queryInterface( IID_IBUFFER_BYTE_ACCESS );
         if( access == null ) throw new IllegalArgumentException( "Buffer has no IBufferByteAccess" );
-        try {
-            final MemorySegment pp = Arena.ofAuto().allocate( ValueLayout.ADDRESS );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment pp = tmp.allocate( ValueLayout.ADDRESS );
             COMRuntime.checkHResult( (int) access.invoke( 3,
                 FunctionDescriptor.of( ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS ), pp ) );
             return pp.get( ValueLayout.ADDRESS, 0 ).reinterpret( length );

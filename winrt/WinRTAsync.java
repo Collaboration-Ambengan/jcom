@@ -64,11 +64,13 @@ public final class WinRTAsync {
             awaitCompleted( op, typed, opIface.slotOf( "put_Completed" ),
                 resolver.iid( "Windows.Foundation.AsyncOperationCompletedHandler<" + t + ">" ), timeoutMs );
 
-            final ValueLayout   layout = resultLayout( t );
-            final MemorySegment out    = resolver.arena().allocate( layout );
-            COMRuntime.checkHResult( (int) typed.invoke( opIface.slotOf( "GetResults" ),
-                FunctionDescriptor.of( ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS ), out ) );
-            return convert( t, out, layout );
+            final ValueLayout layout = resultLayout( t );
+            try( final Arena tmp = Arena.ofConfined() ) {
+                final MemorySegment out = tmp.allocate( layout );
+                COMRuntime.checkHResult( (int) typed.invoke( opIface.slotOf( "GetResults" ),
+                    FunctionDescriptor.of( ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS ), out ) );
+                return convert( t, out, layout );
+            }
         }
         finally { typed.release(); }
     }
@@ -125,8 +127,8 @@ public final class WinRTAsync {
     private int errorCode( final COMObject op ) throws Throwable
     {
         final COMObject info = asyncInfo( op );
-        try {
-            final MemorySegment p = resolver.arena().allocate( ValueLayout.JAVA_INT );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment p = tmp.allocate( ValueLayout.JAVA_INT );
             COMRuntime.checkHResult( (int) info.invoke(
                 resolver.winmd().getInterface( "Windows.Foundation.IAsyncInfo" ).slotOf( "get_ErrorCode" ), HR_ADDR, p ) );
             return p.get( ValueLayout.JAVA_INT, 0 );

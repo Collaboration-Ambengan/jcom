@@ -10,7 +10,7 @@ COM interop layer.
 
 - **`COMRuntime`** — bootstraps the COM runtime environment; handles initialisation and teardown
 - **`COMObject`** — base abstraction for COM objects; manages lifetime, vtable dispatch, and interface querying
-- **`COMMethod`** — represents a single COM method; handles argument marshalling and native invocation
+- **`COMMethod`** — represents a single COM method; handles argument marshalling and native invocation (its polling `invokeAsync` is deprecated: use `WinRTAsync`)
 - **`Guid`** — conversions between Java `UUID` and the 16-byte Windows GUID layout
 - **`JavaDelegate`** — a COM object implemented in Java (FFM upcalls): WinRT delegates such as event and async completion handlers, which Windows calls back on its own threads
 - **`IInspectable`** — Java-side projection of the WinRT `IInspectable` interface; entry point for WinRT object introspection
@@ -53,6 +53,13 @@ Overrides: `-Djcom.winmd.path=<file or directory>` or the environment variable `
 or `WinRTResolver.create(path)`. On Linux (e.g. `WinMDDump`, `test/SignatureTest`) point them at
 a copy of the metadata: see `How-to-Obtain-WinMD.txt`. These are Microsoft files under the
 Windows SDK licence: do not commit or redistribute them.
+
+## Memory
+
+Out-parameters and other temporaries of jcom's own calls live in short-lived confined arenas
+and are freed before the call returns, so long-running programs (e.g. a BLE link kept open for
+hours) do not grow. The resolver's arena holds only `COMObject` wrappers and what callers
+allocate in it themselves; COM objects are reference counted: `release()` what you own.
 
 ## Example: BLE GATT client
 

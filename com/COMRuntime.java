@@ -128,14 +128,14 @@ public class COMRuntime {
      * Activate a WinRT class and return its IInspectable* pointer.
      *
      * @param runtimeClassName e.g. "Windows.Devices.Bluetooth.BluetoothLEDevice"
-     * @param arena            for the HSTRING and output pointer allocation
+     * @param arena            unused (temporaries are freed before returning); kept for compatibility
      */
     public static MemorySegment activateInstance( final String runtimeClassName, final Arena arena )
     {
         checkWindows();
-        try {
-            final MemorySegment hs = createHString( runtimeClassName, arena );
-            final MemorySegment pp = arena.allocate( ValueLayout.ADDRESS );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment hs = createHString( runtimeClassName, tmp );
+            final MemorySegment pp = tmp.allocate( ValueLayout.ADDRESS );
             final int           hr = (int) RoActivateInstance.invoke( hs, pp );
             deleteHString( hs );
             checkHResult( hr );
@@ -149,17 +149,17 @@ public class COMRuntime {
      *
      * @param runtimeClassName e.g. "Windows.Devices.Bluetooth.BluetoothLEDevice"
      * @param iidBytes         16-byte IID of the factory interface
-     * @param arena            allocation arena
+     * @param arena            unused (temporaries are freed before returning); kept for compatibility
      */
     public static MemorySegment getActivationFactory( final String runtimeClassName,
         final byte[] iidBytes, final Arena arena )
     {
         checkWindows();
-        try {
-            final MemorySegment hs  = createHString( runtimeClassName, arena );
-            final MemorySegment iid = arena.allocate( 16 );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment hs  = createHString( runtimeClassName, tmp );
+            final MemorySegment iid = tmp.allocate( 16 );
             MemorySegment.copy( iidBytes, 0, iid, ValueLayout.JAVA_BYTE, 0, 16 );
-            final MemorySegment pp  = arena.allocate( ValueLayout.ADDRESS );
+            final MemorySegment pp  = tmp.allocate( ValueLayout.ADDRESS );
             final int           hr  = (int) RoGetActivationFactory.invoke( hs, iid, pp );
             deleteHString( hs );
             checkHResult( hr );
@@ -171,15 +171,17 @@ public class COMRuntime {
     /**
      * Create an HSTRING from a Java String.
      * The returned segment is an opaque handle — caller must deleteHString() it.
+     * WindowsCreateString copies the characters, so {@code arena} is not used
+     * (temporaries are freed before returning); kept for compatibility.
      */
     public static MemorySegment createHString( final String value, final Arena arena )
     {
         checkWindows();
-        try {
+        try( final Arena tmp = Arena.ofConfined() ) {
             final byte[]        utf16 = value.getBytes( StandardCharsets.UTF_16LE );
-            final MemorySegment buf   = arena.allocate( utf16.length + 2 );
+            final MemorySegment buf   = tmp.allocate( utf16.length + 2 );
             MemorySegment.copy( utf16, 0, buf, ValueLayout.JAVA_BYTE, 0, utf16.length );
-            final MemorySegment ph    = arena.allocate( ValueLayout.ADDRESS );
+            final MemorySegment ph    = tmp.allocate( ValueLayout.ADDRESS );
             final int           hr    = (int) WindowsCreateString.invoke( buf, value.length(), ph );
             checkHResult( hr );
             return ph.get( ValueLayout.ADDRESS, 0 );
@@ -195,12 +197,12 @@ public class COMRuntime {
         catch( final Throwable t ) { throw wrap( t ); }
     }
 
-    /** Convert an HSTRING to a Java String. */
+    /** Convert an HSTRING to a Java String ({@code arena} unused, kept for compatibility). */
     public static String hstringToString( final MemorySegment hstring, final Arena arena )
     {
         checkWindows();
-        try {
-            final MemorySegment pLen  = arena.allocate( ValueLayout.JAVA_INT );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment pLen  = tmp.allocate( ValueLayout.JAVA_INT );
             final MemorySegment wptr  = (MemorySegment) WindowsGetStringRawBuffer.invoke( hstring, pLen );
             final int           len   = pLen.get( ValueLayout.JAVA_INT, 0 );
             final byte[]        utf16 = wptr.reinterpret( len * 2L ).toArray( ValueLayout.JAVA_BYTE );

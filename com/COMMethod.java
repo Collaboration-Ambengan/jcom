@@ -98,47 +98,52 @@ public class COMMethod {
      * @param asyncInfoIid IID of {@code IAsyncInfo}
      * @param args         additional args to the method call
      * @return COMObject wrapping the GetResults() output
+     * @deprecated polls every millisecond and hard-codes slots: use {@code jcom.winrt.WinRTAsync}
+     *             (Completed handler, any result type, timeout with Cancel).
      */
+    @Deprecated
     public COMObject invokeAsync( final COMObject obj, final java.util.UUID asyncOpIid,
         final java.util.UUID asyncInfoIid, final Object... args ) throws Throwable
     {
-        // Call the method → get IAsyncOperation* output pointer
-        final MemorySegment ppOp    = obj.arena.allocate( ValueLayout.ADDRESS );
-        final Object[]      allArgs = new Object[args.length + 1];
-        System.arraycopy( args, 0, allArgs, 0, args.length );
-        allArgs[args.length] = ppOp;
-        invokeChecked( obj, allArgs );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            // Call the method → get IAsyncOperation* output pointer
+            final MemorySegment ppOp    = tmp.allocate( ValueLayout.ADDRESS );
+            final Object[]      allArgs = new Object[args.length + 1];
+            System.arraycopy( args, 0, allArgs, 0, args.length );
+            allArgs[args.length] = ppOp;
+            invokeChecked( obj, allArgs );
 
-        final COMObject asyncOp   = new COMObject( ppOp.get( ValueLayout.ADDRESS, 0 ), obj.arena );
-        final COMObject asyncInfo = asyncOp.queryInterface( asyncInfoIid );
+            final COMObject asyncOp   = new COMObject( ppOp.get( ValueLayout.ADDRESS, 0 ), obj.arena );
+            final COMObject asyncInfo = asyncOp.queryInterface( asyncInfoIid );
 
-        final FunctionDescriptor intIntAddr = FunctionDescriptor.of(
-            ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS );
+            final FunctionDescriptor intIntAddr = FunctionDescriptor.of(
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS );
 
-        // Poll until not AsyncStatus.Started (0)
-        final long deadline = System.currentTimeMillis() + 10_000;
-        while( System.currentTimeMillis() < deadline ) {
-            final MemorySegment pStatus = obj.arena.allocate( ValueLayout.JAVA_INT );
-            asyncInfo.invoke( 7, intIntAddr, pStatus );
-            final int status = pStatus.get( ValueLayout.JAVA_INT, 0 );
-            if( status == 1 ) break; // Completed
-            if( status == 2 ) throw new java.util.concurrent.CancellationException( "WinRT async canceled" );
-            if( status == 3 ) {     // Error
-                final MemorySegment pErr = obj.arena.allocate( ValueLayout.JAVA_INT );
-                asyncInfo.invoke( 8, intIntAddr, pErr );
-                COMRuntime.checkHResult( pErr.get( ValueLayout.JAVA_INT, 0 ) );
+            // Poll until not AsyncStatus.Started (0)
+            final long deadline = System.currentTimeMillis() + 10_000;
+            while( System.currentTimeMillis() < deadline ) {
+                final MemorySegment pStatus = tmp.allocate( ValueLayout.JAVA_INT );
+                asyncInfo.invoke( 7, intIntAddr, pStatus );
+                final int status = pStatus.get( ValueLayout.JAVA_INT, 0 );
+                if( status == 1 ) break; // Completed
+                if( status == 2 ) throw new java.util.concurrent.CancellationException( "WinRT async canceled" );
+                if( status == 3 ) {     // Error
+                    final MemorySegment pErr = tmp.allocate( ValueLayout.JAVA_INT );
+                    asyncInfo.invoke( 8, intIntAddr, pErr );
+                    COMRuntime.checkHResult( pErr.get( ValueLayout.JAVA_INT, 0 ) );
+                }
+                Thread.sleep( 1 );
             }
-            Thread.sleep( 1 );
-        }
-        asyncInfo.release();
+            asyncInfo.release();
 
-        // GetResults — slot 8 on IAsyncOperation<T>
-        final MemorySegment ppResult = obj.arena.allocate( ValueLayout.ADDRESS );
-        final COMObject     typedOp  = asyncOp.queryInterface( asyncOpIid );
-        typedOp.invoke( 8, intIntAddr, ppResult );
-        typedOp.release();
-        asyncOp.release();
-        return new COMObject( ppResult.get( ValueLayout.ADDRESS, 0 ), obj.arena );
+            // GetResults — slot 8 on IAsyncOperation<T>
+            final MemorySegment ppResult = tmp.allocate( ValueLayout.ADDRESS );
+            final COMObject     typedOp  = asyncOp.queryInterface( asyncOpIid );
+            typedOp.invoke( 8, intIntAddr, ppResult );
+            typedOp.release();
+            asyncOp.release();
+            return new COMObject( ppResult.get( ValueLayout.ADDRESS, 0 ), obj.arena );
+        }
     }
 
     /** Vtable slot index for this method. */

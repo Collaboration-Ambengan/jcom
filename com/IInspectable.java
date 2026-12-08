@@ -45,8 +45,8 @@ public class IInspectable extends COMObject {
      */
     public String getRuntimeClassName()
     {
-        try {
-            final MemorySegment ph     = arena.allocate( ValueLayout.ADDRESS );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment ph     = tmp.allocate( ValueLayout.ADDRESS );
             final int           hr     = (int) invoke( SLOT_GET_RUNTIME_CLASS_NAME, HR_THIS_ADDR, ph );
             COMRuntime.checkHResult( hr );
             final MemorySegment hs     = ph.get( ValueLayout.ADDRESS, 0 );
@@ -67,8 +67,8 @@ public class IInspectable extends COMObject {
      */
     public int getTrustLevel()
     {
-        try {
-            final MemorySegment pLevel = arena.allocate( ValueLayout.JAVA_INT );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment pLevel = tmp.allocate( ValueLayout.JAVA_INT );
             final int           hr     = (int) invoke( SLOT_GET_TRUST_LEVEL, HR_THIS_ADDR, pLevel );
             COMRuntime.checkHResult( hr );
             return pLevel.get( ValueLayout.JAVA_INT, 0 );
@@ -85,12 +85,12 @@ public class IInspectable extends COMObject {
      */
     public UUID[] getIids()
     {
-        try {
+        try( final Arena tmp = Arena.ofConfined() ) {
             final FunctionDescriptor desc =
                 FunctionDescriptor.of( ValueLayout.JAVA_INT,
                     ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS );
-            final MemorySegment pCount = arena.allocate( ValueLayout.JAVA_INT );
-            final MemorySegment ppIids = arena.allocate( ValueLayout.ADDRESS );
+            final MemorySegment pCount = tmp.allocate( ValueLayout.JAVA_INT );
+            final MemorySegment ppIids = tmp.allocate( ValueLayout.ADDRESS );
             final int           hr     = (int) invoke( SLOT_GET_IIDS, desc, pCount, ppIids );
             COMRuntime.checkHResult( hr );
             final int           count  = pCount.get( ValueLayout.JAVA_INT, 0 );

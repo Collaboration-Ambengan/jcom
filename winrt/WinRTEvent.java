@@ -74,8 +74,8 @@ public final class WinRTEvent implements AutoCloseable {
         if( source == null ) throw new IllegalArgumentException( "Object does not implement " + interfaceName );
 
         final JavaDelegate d = new JavaDelegate( resolver.iid( handlerType ), invokeArgs, handler );
-        try {
-            final MemorySegment pToken = resolver.arena().allocate( ValueLayout.JAVA_LONG );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment pToken = tmp.allocate( ValueLayout.JAVA_LONG );
             COMRuntime.checkHResult( (int) source.invoke( iface.slotOf( "add_" + eventName ),
                 FunctionDescriptor.of( ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS ),
                 d.pointer(), pToken ) );

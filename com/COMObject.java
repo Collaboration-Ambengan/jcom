@@ -55,9 +55,9 @@ public class COMObject implements AutoCloseable {
      */
     public COMObject queryInterface( final UUID iid )
     {
-        try {
-            final MemorySegment iidSeg = iidToSegment( iid );
-            final MemorySegment ppv    = arena.allocate( ValueLayout.ADDRESS );
+        try( final Arena tmp = Arena.ofConfined() ) {
+            final MemorySegment iidSeg = Guid.toSegment( iid, tmp );
+            final MemorySegment ppv    = tmp.allocate( ValueLayout.ADDRESS );
             final int           hr     = (int) invoke( 0,
                 FunctionDescriptor.of( ValueLayout.JAVA_INT,
                     ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS ),
