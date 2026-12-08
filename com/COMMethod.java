@@ -17,7 +17,8 @@ import java.lang.invoke.MethodHandle;
  * Combines:
  *   - The vtable slot index (from WinMDReader at runtime)
  *   - The FFM FunctionDescriptor (parameter/return types)
- *   - A cached MethodHandle (lazily resolved on first call)
+ *   - A cached MethodHandle that takes the function address as an extra first argument,
+ *     so one COMMethod works on every object implementing the interface
  *
  * Usage:
  * <pre>
@@ -40,8 +41,8 @@ public class COMMethod {
     private final int                vtableSlot;
     private final FunctionDescriptor descriptor;
 
-    /** Cached handle — lazily resolved on first invoke(). */
-    private MethodHandle handle;
+    /** Cached address-less downcall handle (function pointer passed per call); lazily created. */
+    private volatile MethodHandle handle;
 
     public COMMethod( final String name, final int vtableSlot, final FunctionDescriptor descriptor )
     {
@@ -62,10 +63,13 @@ public class COMMethod {
      */
     public Object invoke( final COMObject obj, final Object... args ) throws Throwable
     {
-        if( handle == null ) handle = obj.vtableMethod( vtableSlot, descriptor );
-        final Object[] all = new Object[args.length + 1];
-        all[0] = obj.pointer();
-        System.arraycopy( args, 0, all, 1, args.length );
+        // The function pointer is read from this object's own vtable on every call:
+        // objects of different classes implementing the same interface differ there.
+        if( handle == null ) handle = Linker.nativeLinker().downcallHandle( descriptor );
+        final Object[] all = new Object[args.length + 2];
+        all[0] = obj.vtableEntry( vtableSlot );
+        all[1] = obj.pointer();
+        System.arraycopy( args, 0, all, 2, args.length );
         return handle.invokeWithArguments( all );
     }
 

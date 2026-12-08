@@ -11,6 +11,7 @@ COM interop layer.
 - **`COMRuntime`** — bootstraps the COM runtime environment; handles initialisation and teardown
 - **`COMObject`** — base abstraction for COM objects; manages lifetime, vtable dispatch, and interface querying
 - **`COMMethod`** — represents a single COM method; handles argument marshalling and native invocation
+- **`JavaDelegate`** — a COM object implemented in Java (FFM upcalls): WinRT delegates such as event and async completion handlers, which Windows calls back on its own threads
 - **`IInspectable`** — Java-side projection of the WinRT `IInspectable` interface; entry point for WinRT object introspection
 
 ### `ecma335/`
@@ -36,6 +37,8 @@ WinRT runtime binding layer.
 - **`WinRTResolver`** — resolves WinRT class names to their factory and activation interfaces via `RoGetActivationFactory`
 - **`WinRTProxy`** — dynamic proxy that intercepts Java interface method calls and dispatches them to the WinRT ABI
 - **`WinRTSignature`** — WinRT type signatures and the IIDs of generic instances (`IAsyncOperation<T>`, `TypedEventHandler<S,A>`, ...), computed as Windows does; `WinRTResolver.iid("...")` is the shortcut
+- **`WinRTAsync`** — waits for `IAsyncOperation<T>` / `IAsyncAction` through their Completed handler and returns the result
+- **`WinRTEvent`** — subscribes to a WinRT event (`add_X`) and unsubscribes on `close()`
 - **`WinRTException`** — wraps WinRT `HRESULT` error codes as typed Java exceptions with message lookup
 
 ## Usage as a submodule
@@ -59,7 +62,8 @@ src/jcom/               ← submodule root (name this directory "jcom")
 │   ├── COMMethod.java
 │   ├── COMObject.java
 │   ├── COMRuntime.java
-│   └── IInspectable.java
+│   ├── IInspectable.java
+│   └── JavaDelegate.java
 ├── ecma335/
 │   ├── CliMetadataReader.java
 │   ├── HeapReader.java
@@ -72,6 +76,8 @@ src/jcom/               ← submodule root (name this directory "jcom")
 │   ├── WinMDType.java
 │   └── WinMDTypeRef.java
 └── winrt/
+    ├── WinRTAsync.java
+    ├── WinRTEvent.java
     ├── WinRTException.java
     ├── WinRTProxy.java
     ├── WinRTResolver.java
