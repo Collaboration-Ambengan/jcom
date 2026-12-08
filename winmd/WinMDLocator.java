@@ -14,9 +14,16 @@ import java.util.*;
 import java.util.stream.Stream;
 
 /**
- * Locates Windows.winmd on the host machine.
+ * Locates WinRT metadata (.winmd) on the host machine.
  *
- * Search order:
+ * {@link #findAll()} (what WinRTResolver.create() uses) returns the metadata to load:
+ *   1. System property "jcom.winmd.path" or environment variable WINMD_PATH: a .winmd file,
+ *      or a directory whose *.winmd files are all loaded
+ *   2. The running system's own metadata (Windows 10/11, no SDK needed; matches the OS exactly):
+ *      %SystemRoot%\System32\WinMetadata\*.winmd   (one file per top-level namespace)
+ *   3. The single file found by {@link #find()} (its steps 3-5 below)
+ *
+ * {@link #find()} returns one full Windows.winmd file. Search order:
  *   1. System property "jcom.winmd.path" — explicit override
  *   2. Environment variable WINMD_PATH — CI/container override
  *   3. Standard Windows SDK UnionMetadata path (Windows only):
@@ -34,6 +41,47 @@ public class WinMDLocator {
     private static final String ENV_WINMD_PATH   = "WINMD_PATH";
 
     // ── Public API ───────────────────────────────────────────────────────────
+
+    /**
+     * The .winmd files to load, in the order described in the class javadoc.
+     *
+     * @throws IOException if no metadata can be found
+     */
+    public static List<Path> findAll() throws IOException
+    {
+        for( final String override : new String[]{ System.getProperty( PROP_WINMD_PATH ), System.getenv( ENV_WINMD_PATH ) } ) {
+            if( override == null ) continue;
+            final List<Path> files = expand( Path.of( override ) );
+            if( !files.isEmpty() ) return files;
+        }
+        final List<Path> system = systemMetadata();
+        if( !system.isEmpty() ) return system;
+        return List.of( find() );
+    }
+
+    /**
+     * A .winmd file as a one-element list, or the *.winmd files of a directory (sorted by name).
+     * Empty if the path is neither.
+     */
+    public static List<Path> expand( final Path path ) throws IOException
+    {
+        if( Files.isDirectory( path ) ) {
+            try( final Stream<Path> s = Files.list( path ) ) {
+                return s.filter( p -> p.getFileName().toString().toLowerCase().endsWith( ".winmd" ) )
+                        .filter( Files::isReadable ).sorted().toList();
+            }
+        }
+        return Files.isReadable( path ) ? List.of( path ) : List.of();
+    }
+
+    /** The running Windows system's metadata files (empty if not on Windows or not present). */
+    public static List<Path> systemMetadata()
+    {
+        final String root = System.getenv( "SystemRoot" );
+        if( root == null ) return List.of();
+        try { return expand( Path.of( root, "System32", "WinMetadata" ) ); }
+        catch( final IOException e ) { return List.of(); }
+    }
 
     /**
      * Find Windows.winmd using the 5-step search order described in the class javadoc.

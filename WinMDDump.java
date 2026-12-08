@@ -19,8 +19,8 @@ import java.util.*;
  * Runs on Linux with a copied Windows.winmd — no Windows required.
  *
  * Usage:
- *   java jcom.WinMDDump [path/to/Windows.winmd]
- *   java jcom.WinMDDump   (uses WinMDLocator.find() to auto-locate)
+ *   java jcom.WinMDDump [path/to/Windows.winmd | directory of .winmd files]
+ *   java jcom.WinMDDump   (uses WinMDLocator.findAll() to auto-locate)
  *
  * Use the output to verify slot indices before writing any COM calls.
  * Cross-check against ildasm/dotnet-dump on Windows or the .winmd browser at
@@ -37,21 +37,24 @@ public class WinMDDump {
 
     public static void main( final String[] args ) throws IOException
     {
-        final Path winmdPath;
+        final List<Path> files;
         if( args.length > 0 ) {
-            winmdPath = Path.of( args[0] );
-            System.out.println( "Using specified path: " + winmdPath );
+            System.out.println( "Using specified path: " + args[0] );
+            files = WinMDLocator.expand( Path.of( args[0] ) );
+            if( files.isEmpty() ) throw new NoSuchFileException( args[0] );
         } else {
-            System.out.println( "Auto-locating Windows.winmd..." );
-            winmdPath = WinMDLocator.find();
+            System.out.println( "Auto-locating WinRT metadata..." );
+            files = WinMDLocator.findAll();
         }
 
-        System.out.println( "Loading: " + winmdPath );
-        System.out.printf( "File size: %.1f MB%n", Files.size( winmdPath ) / 1_048_576.0 );
+        long size = 0;
+        for( final Path p : files ) size += Files.size( p );
+        System.out.println( "Loading: " + (files.size() == 1 ? files.get( 0 ) : files.size() + " files in " + files.get( 0 ).getParent()) );
+        System.out.printf( "File size: %.1f MB%n", size / 1_048_576.0 );
 
         final long        start   = System.currentTimeMillis();
         final WinMDReader reader  = new WinMDReader();
-        reader.load( winmdPath );
+        reader.loadAll( files );
         final long elapsed = System.currentTimeMillis() - start;
 
         System.out.printf( "Loaded %d WinRT interfaces in %d ms%n%n",

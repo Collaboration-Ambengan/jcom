@@ -26,8 +26,8 @@ Low-level ECMA-335 CLI metadata reader.
 ### `winmd/`
 WinMD file reader and interface resolver.
 
-- **`WinMDLocator`** — locates WinMD files on the system (Windows SDK paths, registry, side-by-side)
-- **`WinMDReader`** — opens a WinMD file and drives `CliMetadataReader` to extract type and method metadata
+- **`WinMDLocator`** — locates WinRT metadata: `findAll()` prefers the running system's own `System32\WinMetadata\*.winmd` (present on every Windows 10/11, no SDK needed), then an override or a full SDK `Windows.winmd`
+- **`WinMDReader`** — opens one or more WinMD files (`load`, `loadAll`; types of all files are combined) and drives `CliMetadataReader` to extract type and method metadata
 - **`WinMDInterface`** — represents a resolved WinRT interface with its methods, parameters, and GUIDs; `slotOf(name, n)` picks the n-th overload (WinRT overloads share one name)
 - **`WinMDType`** — any WinRT type (interface, delegate, runtime class, enum, struct) with what type signatures need: GUID, default interface, enum underlying type, struct fields
 - **`WinMDTypeRef`** — a possibly generic type reference; parses text such as `Windows.Foundation.IAsyncOperation<Windows.Devices.Bluetooth.BluetoothAdapter>`
@@ -42,6 +42,17 @@ WinRT runtime binding layer.
 - **`WinRTAsync`** — waits for `IAsyncOperation<T>` / `IAsyncAction` through their Completed handler and returns the result
 - **`WinRTEvent`** — subscribes to a WinRT event (`add_X`) and unsubscribes on `close()`
 - **`WinRTException`** — wraps WinRT `HRESULT` error codes as typed Java exceptions with message lookup
+
+## WinRT metadata
+
+jcom reads interface GUIDs and vtable slots from WinRT metadata at runtime. On Windows 10/11
+`WinRTResolver.create()` uses the system's own `C:\Windows\System32\WinMetadata\*.winmd`
+(one file per namespace, always installed, matching the running OS): nothing to install or ship.
+
+Overrides: `-Djcom.winmd.path=<file or directory>` or the environment variable `WINMD_PATH`,
+or `WinRTResolver.create(path)`. On Linux (e.g. `WinMDDump`, `test/SignatureTest`) point them at
+a copy of the metadata: see `How-to-Obtain-WinMD.txt`. These are Microsoft files under the
+Windows SDK licence: do not commit or redistribute them.
 
 ## Example: BLE GATT client
 
@@ -126,7 +137,7 @@ manages this submodule automatically — `mgit pull`, `mgit commit`, and
 ## Additional files
 
 - **`WinMDDump.java`** — standalone CLI utility; dumps human-readable metadata
-  from a WinMD file to stdout. Run directly with `javac` and `java`, no
+  from a WinMD file (or a directory of them) to stdout. Run directly with `javac` and `java`, no
   build system required.
 - **`test/`** — test programs (`jcom.test`): signatures on any OS; COM, async and callbacks on Windows. See `test/README.md`.
 - **`CLAUDE.md`** — notes for AI coding agents working in this codebase.

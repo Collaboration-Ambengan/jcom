@@ -53,23 +53,26 @@ public class WinRTResolver {
     // ── Factory ──────────────────────────────────────────────────────────────
 
     /**
-     * Create a WinRTResolver by loading Windows.winmd from the default location
-     * and initializing the Windows Runtime (RoInitialize MULTITHREADED).
+     * Create a WinRTResolver with the metadata found by {@link WinMDLocator#findAll()} (normally
+     * the system's own System32\WinMetadata: no SDK needed) and initialize the Windows Runtime
+     * (RoInitialize MULTITHREADED).
      */
     public static WinRTResolver create() throws IOException
     {
         final WinMDReader reader = new WinMDReader();
-        reader.load( WinMDLocator.find() );
+        reader.loadAll( WinMDLocator.findAll() );
         final Arena arena = Arena.ofShared();
         COMRuntime.initialize( COMRuntime.RO_INIT_MULTITHREADED );
         return new WinRTResolver( reader, arena );
     }
 
-    /** Create with an explicit .winmd path (useful for testing with a copied .winmd). */
+    /** Create with an explicit .winmd file, or a directory of .winmd files (all are loaded). */
     public static WinRTResolver create( final Path winmdPath ) throws IOException
     {
         final WinMDReader reader = new WinMDReader();
-        reader.load( winmdPath );
+        final List<Path>  files  = WinMDLocator.expand( winmdPath );
+        if( files.isEmpty() ) throw new java.nio.file.NoSuchFileException( winmdPath.toString() );
+        reader.loadAll( files );
         final Arena arena = Arena.ofShared();
         COMRuntime.initialize( COMRuntime.RO_INIT_MULTITHREADED );
         return new WinRTResolver( reader, arena );

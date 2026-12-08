@@ -16,7 +16,7 @@ import jcom.winmd.*; import jcom.winrt.*; import java.nio.file.Path; import java
  */
 public class SignatureTest {
   public static void main(String[] a) throws Exception {
-    WinMDReader r = new WinMDReader(); r.load(a.length > 0 ? Path.of(a[0]) : WinMDLocator.find());
+    WinMDReader r = new WinMDReader(); r.loadAll(a.length > 0 ? WinMDLocator.expand(Path.of(a[0])) : WinMDLocator.findAll());
     WinRTSignature s = new WinRTSignature(r);
     String[][] known = {
       {"Windows.Foundation.IAsyncOperation<Boolean>", "cdb5efb3-5788-509d-9be1-71ccb8a3362a"},

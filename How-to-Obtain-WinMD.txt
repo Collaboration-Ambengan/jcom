@@ -2,6 +2,11 @@
 How to obtain Windows.winmd
 ====================================================================================================
 
+Not needed on Windows 10/11: jcom loads the system's own metadata from
+C:\Windows\System32\WinMetadata\*.winmd (see README, "WinRT metadata"). Copying that
+directory is also an option for reading metadata on Linux (WinMDDump, test/SignatureTest):
+pass the directory instead of a file. The options below get the single full SDK file.
+
 Option 1 — GitHub Actions (recommended, works from Linux/CentOS with no Windows needed)
   The workflow .github/workflows/extract-winmd.yml in this repo extracts Windows.winmd
   from a Windows runner with the UWP SDK feature installed.

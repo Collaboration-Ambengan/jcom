@@ -35,7 +35,8 @@ WinRT (Windows):
 
 ## Test file
 
-`/tmp/Windows.winmd` (~7.4 MB, full SDK file containing BLE interfaces).
+On Windows: none needed (System32\WinMetadata is used). On Linux: `/tmp/Windows.winmd`
+(~7.4 MB, full SDK file containing BLE interfaces) or a copied WinMetadata directory.
 See `How-to-Obtain-WinMD.txt` for how to obtain it.
 
 ## Java path
