@@ -107,7 +107,9 @@ public class COMObject implements AutoCloseable {
      */
     public MethodHandle vtableMethod( final int slot, final FunctionDescriptor descriptor )
     {
-        final MemorySegment vtable = ptr.get( ValueLayout.ADDRESS, 0 ).reinterpret( Long.MAX_VALUE );
+        // Pointers returned by native code are zero-length segments: widen to read ptr[0]
+        final MemorySegment vtable = ptr.reinterpret( ValueLayout.ADDRESS.byteSize() )
+                                        .get( ValueLayout.ADDRESS, 0 ).reinterpret( Long.MAX_VALUE );
         final MemorySegment fnPtr  = vtable.getAtIndex( ValueLayout.ADDRESS, slot );
         return linker.downcallHandle( fnPtr, descriptor );
     }

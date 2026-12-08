@@ -82,7 +82,6 @@ manages this submodule automatically — `mgit pull`, `mgit commit`, and
   from a WinMD file to stdout. Run directly with `javac` and `java`, no
   build system required.
 - **`CLAUDE.md`** — notes for AI coding agents working in this codebase.
-- **`PROGRESS.md`** — implementation progress and known gaps.
 - **`How-to-Obtain-WinMD.txt`** — instructions for locating WinMD files on
   Windows SDK installations.
 

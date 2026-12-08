@@ -62,7 +62,8 @@ public class IInspectable extends COMObject {
 
     /**
      * Get the trust level of this object.
-     * All Windows-provided WinRT objects return FullTrust (2).
+     * Values: 0 = BaseTrust, 1 = PartialTrust, 2 = FullTrust (in-process classes such as
+     * BluetoothLEAdvertisementWatcher report BaseTrust).
      */
     public int getTrustLevel()
     {
