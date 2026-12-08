@@ -47,7 +47,7 @@ public class COMRuntime {
 
     // ── Platform check ───────────────────────────────────────────────────────
     private static final boolean IS_WINDOWS =
-        System.getProperty( "os.name", "" ).toLowerCase().contains( "win" );
+        System.getProperty( "os.name", "" ).toLowerCase().startsWith( "windows" ); // not "darwin"
 
     // ── FFM handles (null on non-Windows) ───────────────────────────────────
     private static final Linker       LINKER;

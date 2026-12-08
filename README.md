@@ -27,12 +27,15 @@ WinMD file reader and interface resolver.
 - **`WinMDLocator`** — locates WinMD files on the system (Windows SDK paths, registry, side-by-side)
 - **`WinMDReader`** — opens a WinMD file and drives `CliMetadataReader` to extract type and method metadata
 - **`WinMDInterface`** — represents a resolved WinRT interface with its methods, parameters, and GUIDs
+- **`WinMDType`** — any WinRT type (interface, delegate, runtime class, enum, struct) with what type signatures need: GUID, default interface, enum underlying type, struct fields
+- **`WinMDTypeRef`** — a possibly generic type reference; parses text such as `Windows.Foundation.IAsyncOperation<Windows.Devices.Bluetooth.BluetoothAdapter>`
 
 ### `winrt/`
 WinRT runtime binding layer.
 
 - **`WinRTResolver`** — resolves WinRT class names to their factory and activation interfaces via `RoGetActivationFactory`
 - **`WinRTProxy`** — dynamic proxy that intercepts Java interface method calls and dispatches them to the WinRT ABI
+- **`WinRTSignature`** — WinRT type signatures and the IIDs of generic instances (`IAsyncOperation<T>`, `TypedEventHandler<S,A>`, ...), computed as Windows does; `WinRTResolver.iid("...")` is the shortcut
 - **`WinRTException`** — wraps WinRT `HRESULT` error codes as typed Java exceptions with message lookup
 
 ## Usage as a submodule
@@ -65,11 +68,14 @@ src/jcom/               ← submodule root (name this directory "jcom")
 ├── winmd/
 │   ├── WinMDInterface.java
 │   ├── WinMDLocator.java
-│   └── WinMDReader.java
+│   ├── WinMDReader.java
+│   ├── WinMDType.java
+│   └── WinMDTypeRef.java
 └── winrt/
     ├── WinRTException.java
     ├── WinRTProxy.java
-    └── WinRTResolver.java
+    ├── WinRTResolver.java
+    └── WinRTSignature.java
 ```
 
 If you are using [mgit](https://github.com/blue-wind-25/mgit), the parent repo

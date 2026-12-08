@@ -53,29 +53,29 @@ public class MetadataTables {
     public static final int TBL_CONSTANT                 = 0x0B;
     public static final int TBL_CUSTOM_ATTRIBUTE         = 0x0C;
     public static final int TBL_FIELD_MARSHAL            = 0x0D;
-    public static final int TBL_DECL_SECURITY            = 0x0F;
-    public static final int TBL_CLASS_LAYOUT             = 0x11;
-    public static final int TBL_FIELD_LAYOUT             = 0x12;
-    public static final int TBL_STAND_ALONE_SIG          = 0x14;
-    public static final int TBL_EVENT_MAP                = 0x15;
-    public static final int TBL_EVENT                    = 0x17;
-    public static final int TBL_PROPERTY_MAP             = 0x18;
-    public static final int TBL_PROPERTY                 = 0x1A;
-    public static final int TBL_METHOD_SEMANTICS         = 0x1B;
-    public static final int TBL_METHOD_IMPL              = 0x1C;
-    public static final int TBL_MODULE_REF               = 0x1D;
-    public static final int TBL_TYPE_SPEC                = 0x1E;
-    public static final int TBL_IMPL_MAP                 = 0x1F;
-    public static final int TBL_FIELD_RVA                = 0x20;
-    public static final int TBL_ASSEMBLY                 = 0x23;
-    public static final int TBL_ASSEMBLY_REF             = 0x26;
-    public static final int TBL_FILE                     = 0x29;
-    public static final int TBL_EXPORTED_TYPE            = 0x2A;
-    public static final int TBL_MANIFEST_RESOURCE        = 0x2B;
-    public static final int TBL_NESTED_CLASS             = 0x2C;
-    public static final int TBL_GENERIC_PARAM            = 0x2D;
-    public static final int TBL_METHOD_SPEC              = 0x2E;
-    public static final int TBL_GENERIC_PARAM_CONSTRAINT = 0x2F;
+    public static final int TBL_DECL_SECURITY            = 0x0E;
+    public static final int TBL_CLASS_LAYOUT             = 0x0F;
+    public static final int TBL_FIELD_LAYOUT             = 0x10;
+    public static final int TBL_STAND_ALONE_SIG          = 0x11;
+    public static final int TBL_EVENT_MAP                = 0x12;
+    public static final int TBL_EVENT                    = 0x14;
+    public static final int TBL_PROPERTY_MAP             = 0x15;
+    public static final int TBL_PROPERTY                 = 0x17;
+    public static final int TBL_METHOD_SEMANTICS         = 0x18;
+    public static final int TBL_METHOD_IMPL              = 0x19;
+    public static final int TBL_MODULE_REF               = 0x1A;
+    public static final int TBL_TYPE_SPEC                = 0x1B;
+    public static final int TBL_IMPL_MAP                 = 0x1C;
+    public static final int TBL_FIELD_RVA                = 0x1D;
+    public static final int TBL_ASSEMBLY                 = 0x20;
+    public static final int TBL_ASSEMBLY_REF             = 0x23;
+    public static final int TBL_FILE                     = 0x26;
+    public static final int TBL_EXPORTED_TYPE            = 0x27;
+    public static final int TBL_MANIFEST_RESOURCE        = 0x28;
+    public static final int TBL_NESTED_CLASS             = 0x29;
+    public static final int TBL_GENERIC_PARAM            = 0x2A;
+    public static final int TBL_METHOD_SPEC              = 0x2B;
+    public static final int TBL_GENERIC_PARAM_CONSTRAINT = 0x2C;
     public static final int MAX_TABLES                   = 0x30;
 
     // ── Coded index type constants ───────────────────────────────────────────
@@ -186,8 +186,8 @@ public class MetadataTables {
             case 0x03: return tableIndexSize( TBL_FIELD );      // FieldPtr
             case 0x05: return tableIndexSize( TBL_METHOD_DEF ); // MethodPtr
             case 0x07: return tableIndexSize( TBL_PARAM );      // ParamPtr
-            case 0x16: return tableIndexSize( TBL_EVENT );      // EventPtr
-            case 0x19: return tableIndexSize( TBL_PROPERTY );   // PropertyPtr
+            case 0x13: return tableIndexSize( TBL_EVENT );      // EventPtr
+            case 0x16: return tableIndexSize( TBL_PROPERTY );   // PropertyPtr
 
             case TBL_TYPE_DEF:          // §II.22.37
                 return 4 + 2 * s + codedIndexSize( CI_TYPE_DEF_OR_REF )

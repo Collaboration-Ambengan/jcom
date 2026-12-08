@@ -151,6 +151,19 @@ public class WinRTResolver {
             "Method not found in any version of " + namespace + "." + baseName + ": " + methodName );
     }
 
+    // ── Parameterized IIDs ───────────────────────────────────────────────────
+
+    /**
+     * IID of an interface or delegate given in text form; generic instances get their
+     * signature-derived IID (see {@link WinRTSignature}).
+     *
+     * @param typeName e.g. "Windows.Foundation.IAsyncOperation&lt;Windows.Devices.Bluetooth.BluetoothAdapter&gt;"
+     */
+    public java.util.UUID iid( final String typeName )
+    {
+        return new WinRTSignature( winmd ).iid( WinMDTypeRef.parse( typeName ) );
+    }
+
     // ── Accessors ────────────────────────────────────────────────────────────
 
     /** Access the underlying WinMDReader for direct interface inspection. */
