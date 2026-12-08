@@ -50,7 +50,7 @@ public class IInspectable extends COMObject {
             final int           hr     = (int) invoke( SLOT_GET_RUNTIME_CLASS_NAME, HR_THIS_ADDR, ph );
             COMRuntime.checkHResult( hr );
             final MemorySegment hs     = ph.get( ValueLayout.ADDRESS, 0 );
-            final String        result = COMRuntime.hstringToString( hs, arena );
+            final String        result = COMRuntime.hstringToString( hs );
             COMRuntime.deleteHString( hs );
             return result;
         }

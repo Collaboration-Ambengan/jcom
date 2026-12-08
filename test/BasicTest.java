@@ -49,8 +49,8 @@ public class BasicTest {
         // 1. HSTRING round trip
         try {
             String s = "Héllo jcom ✓ 123";
-            MemorySegment hs = COMRuntime.createHString(s, ar);
-            String back = COMRuntime.hstringToString(hs, ar);
+            MemorySegment hs = COMRuntime.createHString(s);
+            String back = COMRuntime.hstringToString(hs);
             COMRuntime.deleteHString(hs);
             check("HSTRING round trip", s.equals(back), back);
         } catch (Throwable t) { check("HSTRING round trip", false, t); }
@@ -90,8 +90,8 @@ public class BasicTest {
         // 5. Factory activation with HSTRING in/out: Uri
         try {
             WinMDInterface fi = r.winmd().getInterface("Windows.Foundation.IUriRuntimeClassFactory");
-            COMObject fac = new COMObject(COMRuntime.getActivationFactory("Windows.Foundation.Uri", guidBytes(fi.guid), ar), ar);
-            MemorySegment hs = COMRuntime.createHString("https://example.com:8080/a/b?x=1", ar);
+            COMObject fac = new COMObject(COMRuntime.getActivationFactory("Windows.Foundation.Uri", guidBytes(fi.guid)), ar);
+            MemorySegment hs = COMRuntime.createHString("https://example.com:8080/a/b?x=1");
             MemorySegment pp = ar.allocate(ValueLayout.ADDRESS);
             int hr = (int) fac.invoke(fi.slotOf("CreateUri"), HR_ADDR_ADDR, hs, pp);
             COMRuntime.deleteHString(hs);
@@ -101,7 +101,7 @@ public class BasicTest {
             MemorySegment ph = ar.allocate(ValueLayout.ADDRESS);
             hr = (int) ui.invoke(r.winmd().getInterface("Windows.Foundation.IUriRuntimeClass").slotOf("get_Host"), HR_ADDR, ph);
             COMRuntime.checkHResult(hr);
-            String host = COMRuntime.hstringToString(ph.get(ValueLayout.ADDRESS,0), ar);
+            String host = COMRuntime.hstringToString(ph.get(ValueLayout.ADDRESS,0));
             MemorySegment pport = ar.allocate(ValueLayout.JAVA_INT);
             ui.invoke(r.winmd().getInterface("Windows.Foundation.IUriRuntimeClass").slotOf("get_Port"), HR_ADDR, pport);
             check("Uri factory + get_Host/get_Port", "example.com".equals(host) && pport.get(ValueLayout.JAVA_INT,0)==8080, host + ":" + pport.get(ValueLayout.JAVA_INT,0));

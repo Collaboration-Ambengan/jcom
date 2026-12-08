@@ -186,7 +186,7 @@ public final class WinRTAsync {
         if( layout instanceof ValueLayout.OfDouble l ) return out.get( l, 0 );
         final MemorySegment p = out.get( ValueLayout.ADDRESS, 0 );
         if( "String".equals( t.name ) && !t.isGenericInstance() ) {
-            final String s = COMRuntime.hstringToString( p, resolver.arena() );
+            final String s = COMRuntime.hstringToString( p );
             COMRuntime.deleteHString( p );
             return s;
         }

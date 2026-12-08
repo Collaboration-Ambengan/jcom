@@ -40,7 +40,7 @@ import java.util.*;
  * Limitations:
  *   - Method parameter types must be MemorySegment, int, long, or void
  *   - No automatic HRESULT checking — caller interprets the returned int
- *   - No automatic IAsyncOperation unwrapping — use COMMethod.invokeAsync() for that
+ *   - No automatic IAsyncOperation unwrapping — use WinRTAsync for that
  */
 public class WinRTProxy {
 

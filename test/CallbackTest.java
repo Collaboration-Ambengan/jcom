@@ -26,7 +26,7 @@ public class CallbackTest {
   static final FunctionDescriptor HR_A = FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
   static final FunctionDescriptor HR_AA = FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
   static WinRTResolver r; static Arena ar;
-  static COMObject statics(String cls, String si){ return new COMObject(COMRuntime.getActivationFactory(cls, gb(r.iid(si)), ar), ar); }
+  static COMObject statics(String cls, String si){ return new COMObject(COMRuntime.getActivationFactory(cls, gb(r.iid(si))), ar); }
   static COMObject call0(COMObject o, String iface, String m) throws Throwable {
     MemorySegment pp = ar.allocate(ValueLayout.ADDRESS);
     COMRuntime.checkHResult((int) o.invoke(r.winmd().getInterface(iface).slotOf(m), HR_A, pp));
@@ -83,7 +83,7 @@ public class CallbackTest {
     try {
       String SI="Windows.Devices.Bluetooth.IBluetoothLEDeviceStatics";
       COMObject st = statics("Windows.Devices.Bluetooth.BluetoothLEDevice", SI);
-      MemorySegment hs = COMRuntime.createHString("not-a-device-id", ar), pp = ar.allocate(ValueLayout.ADDRESS);
+      MemorySegment hs = COMRuntime.createHString("not-a-device-id"), pp = ar.allocate(ValueLayout.ADDRESS);
       int hr = (int) st.invoke(r.winmd().getInterface(SI).slotOf("FromIdAsync"), HR_AA, hs, pp);
       COMRuntime.deleteHString(hs);
       if (hr < 0) check("FromIdAsync(bogus) fails", true, "synchronously, hr=0x"+Integer.toHexString(hr));
@@ -140,15 +140,15 @@ public class CallbackTest {
           COMObject ic = ea.queryInterface(r.iid("Windows.Foundation.Collections.IMapChangedEventArgs<String>"));
           MemorySegment ph = ar.allocate(ValueLayout.ADDRESS);
           ic.invoke(r.winmd().getInterface("Windows.Foundation.Collections.IMapChangedEventArgs`1").slotOf("get_Key"), HR_A, ph);
-          seen.add(COMRuntime.hstringToString(ph.get(ValueLayout.ADDRESS,0), ar) + "@" + Thread.currentThread().getName());
+          seen.add(COMRuntime.hstringToString(ph.get(ValueLayout.ADDRESS,0)) + "@" + Thread.currentThread().getName());
           COMRuntime.deleteHString(ph.get(ValueLayout.ADDRESS,0)); ic.release(); });
       COMObject map = ps.queryInterface(r.iid("Windows.Foundation.Collections.IMap<String, Object>"));
       int ins = r.winmd().getInterface("Windows.Foundation.Collections.IMap`2").slotOf("Insert");
       FunctionDescriptor insD = FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
-      for (String k : new String[]{"alpha","beta"}) { MemorySegment hk = COMRuntime.createHString(k, ar);
+      for (String k : new String[]{"alpha","beta"}) { MemorySegment hk = COMRuntime.createHString(k);
         COMRuntime.checkHResult((int) map.invoke(ins, insD, hk, ps.pointer(), ar.allocate(1))); COMRuntime.deleteHString(hk); }
       ev.close();
-      MemorySegment hk = COMRuntime.createHString("gamma", ar);
+      MemorySegment hk = COMRuntime.createHString("gamma");
       COMRuntime.checkHResult((int) map.invoke(ins, insD, hk, ps.pointer(), ar.allocate(1))); COMRuntime.deleteHString(hk);
       check("generic-interface event MapChanged, none after unsubscribe", seen.size()==2 && seen.get(0).startsWith("alpha") && seen.get(1).startsWith("beta"), seen);
       map.invoke(r.winmd().getInterface("Windows.Foundation.Collections.IMap`2").slotOf("Clear"), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS)); // drop self-references

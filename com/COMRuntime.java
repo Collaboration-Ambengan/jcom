@@ -128,13 +128,12 @@ public class COMRuntime {
      * Activate a WinRT class and return its IInspectable* pointer.
      *
      * @param runtimeClassName e.g. "Windows.Devices.Bluetooth.BluetoothLEDevice"
-     * @param arena            unused (temporaries are freed before returning); kept for compatibility
      */
-    public static MemorySegment activateInstance( final String runtimeClassName, final Arena arena )
+    public static MemorySegment activateInstance( final String runtimeClassName )
     {
         checkWindows();
         try( final Arena tmp = Arena.ofConfined() ) {
-            final MemorySegment hs = createHString( runtimeClassName, tmp );
+            final MemorySegment hs = createHString( runtimeClassName );
             final MemorySegment pp = tmp.allocate( ValueLayout.ADDRESS );
             final int           hr = (int) RoActivateInstance.invoke( hs, pp );
             deleteHString( hs );
@@ -149,14 +148,12 @@ public class COMRuntime {
      *
      * @param runtimeClassName e.g. "Windows.Devices.Bluetooth.BluetoothLEDevice"
      * @param iidBytes         16-byte IID of the factory interface
-     * @param arena            unused (temporaries are freed before returning); kept for compatibility
      */
-    public static MemorySegment getActivationFactory( final String runtimeClassName,
-        final byte[] iidBytes, final Arena arena )
+    public static MemorySegment getActivationFactory( final String runtimeClassName, final byte[] iidBytes )
     {
         checkWindows();
         try( final Arena tmp = Arena.ofConfined() ) {
-            final MemorySegment hs  = createHString( runtimeClassName, tmp );
+            final MemorySegment hs  = createHString( runtimeClassName );
             final MemorySegment iid = tmp.allocate( 16 );
             MemorySegment.copy( iidBytes, 0, iid, ValueLayout.JAVA_BYTE, 0, 16 );
             final MemorySegment pp  = tmp.allocate( ValueLayout.ADDRESS );
@@ -171,10 +168,8 @@ public class COMRuntime {
     /**
      * Create an HSTRING from a Java String.
      * The returned segment is an opaque handle — caller must deleteHString() it.
-     * WindowsCreateString copies the characters, so {@code arena} is not used
-     * (temporaries are freed before returning); kept for compatibility.
      */
-    public static MemorySegment createHString( final String value, final Arena arena )
+    public static MemorySegment createHString( final String value )
     {
         checkWindows();
         try( final Arena tmp = Arena.ofConfined() ) {
@@ -197,8 +192,8 @@ public class COMRuntime {
         catch( final Throwable t ) { throw wrap( t ); }
     }
 
-    /** Convert an HSTRING to a Java String ({@code arena} unused, kept for compatibility). */
-    public static String hstringToString( final MemorySegment hstring, final Arena arena )
+    /** Convert an HSTRING to a Java String. */
+    public static String hstringToString( final MemorySegment hstring )
     {
         checkWindows();
         try( final Arena tmp = Arena.ofConfined() ) {

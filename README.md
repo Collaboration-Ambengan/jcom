@@ -1,7 +1,34 @@
 # jcom
 
-A Java toolkit for parsing ECMA-335 (CLI) metadata and consuming WinMD files,
-enabling dynamic binding and interaction with COM and WinRT components at runtime.
+Call Windows Runtime (WinRT) and COM APIs from pure Java through the Foreign
+Function & Memory (FFM) API, with no native glue code and no Windows SDK. jcom reads
+ECMA-335 metadata from WinMD files (on Windows, the system's own WinMetadata) to find
+interface methods and compute the IIDs of generic interfaces. Java callbacks can act
+as WinRT delegates, so async operations and events work, and helpers cover IBuffer
+data and activation factories.
+
+## Status
+
+Version 0.1.0 (pre-release; the API may still change before 1.0, see `CHANGELOG.md`).
+
+- **Runtime:** Windows 10/11, Java 22 or later, run with `--enable-native-access=ALL-UNNAMED`
+  (or your module's name).
+- **Tested:** Windows 11 with Java 25: Bluetooth LE advertisement scanning and a GATT
+  client (connect, discover, read, write, notifications), device enumeration, async
+  operations, events. Other WinRT areas should work the same way but are untested.
+- **Metadata only:** `ecma335/`, `winmd/` and `WinRTSignature` also run on Linux and
+  macOS (with WinMD files copied from Windows).
+
+## Build
+
+`./build.sh` (Linux/macOS) or `build.cmd` (Windows) with a JDK 22+ on the PATH (or
+`JAVA_HOME` pointing to it) writes to `build/`:
+
+- `jcom-<version>.jar`: the library (its main class is `WinMDDump`);
+- `jcom-<version>-sources.jar`;
+- `jcom-<version>-tests.jar`: the test programs in `jcom.test` (see `test/README.md`).
+
+The version is in `VERSION`. Release jars are attached to the GitHub releases.
 
 ## Packages
 
@@ -10,7 +37,7 @@ COM interop layer.
 
 - **`COMRuntime`** — bootstraps the COM runtime environment; handles initialisation and teardown
 - **`COMObject`** — base abstraction for COM objects; manages lifetime, vtable dispatch, and interface querying
-- **`COMMethod`** — represents a single COM method; handles argument marshalling and native invocation (its polling `invokeAsync` is deprecated: use `WinRTAsync`)
+- **`COMMethod`** — represents a single COM method; handles argument marshalling and native invocation
 - **`Guid`** — conversions between Java `UUID` and the 16-byte Windows GUID layout
 - **`JavaDelegate`** — a COM object implemented in Java (FFM upcalls): WinRT delegates such as event and async completion handlers, which Windows calls back on its own threads
 - **`IInspectable`** — Java-side projection of the WinRT `IInspectable` interface; entry point for WinRT object introspection
@@ -94,6 +121,8 @@ WinRTEvent ev = WinRTEvent.subscribe( r, characteristic, G + "IGattCharacteristi
 
 ## Usage as a submodule
 
+(Alternatively, put `jcom-<version>.jar` on the class path.)
+
 This repo is designed to be used as a git submodule. Add it into a directory
 named `jcom` inside your project's source tree so that Java import paths
 resolve correctly. The directory name must be `jcom` — the package root
@@ -147,6 +176,8 @@ manages this submodule automatically — `mgit pull`, `mgit commit`, and
   from a WinMD file (or a directory of them) to stdout. Run directly with `javac` and `java`, no
   build system required.
 - **`test/`** — test programs (`jcom.test`): signatures on any OS; COM, async and callbacks on Windows. See `test/README.md`.
+- **`build.sh`, `build.cmd`, `VERSION`** — jar build (see Build).
+- **`CHANGELOG.md`** — changes per version.
 - **`CLAUDE.md`** — notes for AI coding agents working in this codebase.
 - **`How-to-Obtain-WinMD.txt`** — instructions for locating WinMD files on
   Windows SDK installations.

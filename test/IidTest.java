@@ -25,11 +25,10 @@ public class IidTest {
   static final FunctionDescriptor HR_A = FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
   public static void main(String[] a) throws Throwable {
     WinRTResolver r = (a.length > 0 ? WinRTResolver.create(Path.of(a[0])) : WinRTResolver.create()); Arena ar = r.arena();
-    UUID asyncInfo = r.iid("Windows.Foundation.IAsyncInfo");
     // 1. DeviceInformation.FindAllAsync() -> IAsyncOperation<DeviceInformationCollection>
     try {
       String SI = "Windows.Devices.Enumeration.IDeviceInformationStatics";
-      COMObject st = new COMObject(COMRuntime.getActivationFactory("Windows.Devices.Enumeration.DeviceInformation", gb(r.iid(SI)), ar), ar);
+      COMObject st = new COMObject(COMRuntime.getActivationFactory("Windows.Devices.Enumeration.DeviceInformation", gb(r.iid(SI))), ar);
       UUID opIid = r.iid("Windows.Foundation.IAsyncOperation<Windows.Devices.Enumeration.DeviceInformationCollection>");
       MemorySegment pp = ar.allocate(ValueLayout.ADDRESS);
       COMRuntime.checkHResult((int) st.invoke(r.winmd().getInterface(SI).slotOf("FindAllAsync"), HR_A, pp));
@@ -39,19 +38,22 @@ public class IidTest {
       COMObject wrong = op.queryInterface(r.iid("Windows.Foundation.IAsyncOperation<Windows.Devices.Bluetooth.BluetoothAdapter>"));
       check("QI with a different T -> null", wrong == null, wrong);
       if (q!=null) q.release(); op.release();
-      // full invokeAsync path
-      COMMethod m = r.method(SI, "FindAllAsync", HR_A);
-      COMObject coll = m.invokeAsync(st, opIid, asyncInfo);
+      // full async path: call again and wait with WinRTAsync
+      pp = ar.allocate(ValueLayout.ADDRESS);
+      COMRuntime.checkHResult((int) st.invoke(r.winmd().getInterface(SI).slotOf("FindAllAsync"), HR_A, pp));
+      COMObject op2 = new COMObject(pp.get(ValueLayout.ADDRESS,0), ar);
+      COMObject coll = (COMObject) new WinRTAsync(r).await(op2, "Windows.Devices.Enumeration.DeviceInformationCollection", 10_000);
+      op2.release();
       COMObject vv = coll.queryInterface(r.iid("Windows.Foundation.Collections.IVectorView<Windows.Devices.Enumeration.DeviceInformation>"));
       MemorySegment pn = ar.allocate(ValueLayout.JAVA_INT);
       COMRuntime.checkHResult((int) vv.invoke(r.winmd().getInterface("Windows.Foundation.Collections.IVectorView`1").slotOf("get_Size"), HR_A, pn));
-      check("invokeAsync FindAllAsync + IVectorView<DeviceInformation>.get_Size", pn.get(ValueLayout.JAVA_INT,0) > 0, pn.get(ValueLayout.JAVA_INT,0) + " devices");
+      check("WinRTAsync FindAllAsync + IVectorView<DeviceInformation>.get_Size", pn.get(ValueLayout.JAVA_INT,0) > 0, pn.get(ValueLayout.JAVA_INT,0) + " devices");
       vv.release(); coll.release(); st.release();
     } catch (Throwable t) { check("FindAllAsync", false, t); t.printStackTrace(); }
     // 2. BluetoothAdapter.GetDefaultAsync() -> IAsyncOperation<BluetoothAdapter>
     try {
       String SI = "Windows.Devices.Bluetooth.IBluetoothAdapterStatics";
-      COMObject st = new COMObject(COMRuntime.getActivationFactory("Windows.Devices.Bluetooth.BluetoothAdapter", gb(r.iid(SI)), ar), ar);
+      COMObject st = new COMObject(COMRuntime.getActivationFactory("Windows.Devices.Bluetooth.BluetoothAdapter", gb(r.iid(SI))), ar);
       UUID opIid = r.iid("Windows.Foundation.IAsyncOperation<Windows.Devices.Bluetooth.BluetoothAdapter>");
       MemorySegment pp = ar.allocate(ValueLayout.ADDRESS);
       COMRuntime.checkHResult((int) st.invoke(r.winmd().getInterface(SI).slotOf("GetDefaultAsync"), HR_A, pp));
@@ -59,8 +61,12 @@ public class IidTest {
       COMObject q = op.queryInterface(opIid);
       check("QI IAsyncOperation<BluetoothAdapter> " + opIid, q != null, q);
       if (q!=null) q.release(); op.release();
-      COMObject ad = r.method(SI, "GetDefaultAsync", HR_A).invokeAsync(st, opIid, asyncInfo);
-      check("GetDefaultAsync result (null without a Bluetooth adapter)", true, ad.pointer().address()==0 ? "null adapter" : "adapter " + ad);
+      pp = ar.allocate(ValueLayout.ADDRESS);
+      COMRuntime.checkHResult((int) st.invoke(r.winmd().getInterface(SI).slotOf("GetDefaultAsync"), HR_A, pp));
+      COMObject op2 = new COMObject(pp.get(ValueLayout.ADDRESS,0), ar);
+      Object ad = new WinRTAsync(r).await(op2, "Windows.Devices.Bluetooth.BluetoothAdapter", 10_000);
+      op2.release();
+      check("GetDefaultAsync result (null without a Bluetooth adapter)", true, ad == null ? "null adapter" : "adapter " + ad);
       st.release();
     } catch (Throwable t) { check("GetDefaultAsync", false, t); t.printStackTrace(); }
     r.close();

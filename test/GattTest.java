@@ -55,7 +55,7 @@ public class GattTest {
     COMObject dev = (COMObject) as.await(new COMObject(pp.get(ValueLayout.ADDRESS,0), ar), "Windows.Devices.Bluetooth.BluetoothLEDevice", 15000);
     if (dev == null) { log("device not found"); System.out.println("RESULT FAIL device not found"); System.exit(1); }
     MemorySegment hs = out(dev, "Windows.Devices.Bluetooth.IBluetoothLEDevice", "get_Name", ValueLayout.ADDRESS).get(ValueLayout.ADDRESS,0);
-    log("device: " + COMRuntime.hstringToString(hs, ar) + ", connection status " + i32(dev, "Windows.Devices.Bluetooth.IBluetoothLEDevice", "get_ConnectionStatus"));
+    log("device: " + COMRuntime.hstringToString(hs) + ", connection status " + i32(dev, "Windows.Devices.Bluetooth.IBluetoothLEDevice", "get_ConnectionStatus"));
     COMRuntime.deleteHString(hs);
     // services, uncached
     COMObject d3 = qi(dev, "Windows.Devices.Bluetooth.IBluetoothLEDevice3");

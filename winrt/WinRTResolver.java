@@ -87,7 +87,7 @@ public class WinRTResolver {
      */
     public IInspectable activate( final String runtimeClassName )
     {
-        return new IInspectable( COMRuntime.activateInstance( runtimeClassName, arena ), arena );
+        return new IInspectable( COMRuntime.activateInstance( runtimeClassName ), arena );
     }
 
     /**
@@ -100,7 +100,7 @@ public class WinRTResolver {
     public COMObject activationFactory( final String runtimeClassName, final String interfaceName )
     {
         return new COMObject( COMRuntime.getActivationFactory( runtimeClassName,
-            Guid.toBytes( iid( interfaceName ) ), arena ), arena );
+            Guid.toBytes( iid( interfaceName ) ) ), arena );
     }
 
     // ── QueryInterface ───────────────────────────────────────────────────────
