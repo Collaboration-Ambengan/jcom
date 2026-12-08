@@ -93,6 +93,7 @@ manages this submodule automatically — `mgit pull`, `mgit commit`, and
 - **`WinMDDump.java`** — standalone CLI utility; dumps human-readable metadata
   from a WinMD file to stdout. Run directly with `javac` and `java`, no
   build system required.
+- **`test/`** — test programs (`jcom.test`): signatures on any OS; COM, async and callbacks on Windows. See `test/README.md`.
 - **`CLAUDE.md`** — notes for AI coding agents working in this codebase.
 - **`How-to-Obtain-WinMD.txt`** — instructions for locating WinMD files on
   Windows SDK installations.

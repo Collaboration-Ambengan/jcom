@@ -159,6 +159,8 @@ public class WinMDLocator {
     /**
      * Compare two Windows SDK version strings (e.g. "10.0.22621.0" vs "10.0.26100.0").
      * Returns positive if v1 &gt; v2 (v1 is newer).  Missing components treated as 0.
+     * Non-numeric names (e.g. the SDK's "Facade" folder, "1.2.3-preview") sort as older:
+     * a non-numeric component counts as -1.
      */
     static int compareVersions( final String v1, final String v2 )
     {
@@ -166,10 +168,16 @@ public class WinMDLocator {
         final String[] b   = v2.split( "\\.", -1 );
         final int      len = Math.max( a.length, b.length );
         for( int i = 0; i < len; i++ ) {
-            final int x = i < a.length ? Integer.parseInt( a[i] ) : 0;
-            final int y = i < b.length ? Integer.parseInt( b[i] ) : 0;
+            final int x = i < a.length ? versionPart( a[i] ) : 0;
+            final int y = i < b.length ? versionPart( b[i] ) : 0;
             if( x != y ) return x - y;
         }
         return 0;
+    }
+
+    private static int versionPart( final String s )
+    {
+        try { return Integer.parseInt( s ); }
+        catch( final NumberFormatException e ) { return -1; }
     }
 }
